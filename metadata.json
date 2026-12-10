@@ -1,0 +1,6 @@
+{
+  "name": "Hide Chat",
+  "description": "Professional Android Messaging Application with Hidden Chats, WebRTC Voice/Video Calls, and Jetpack Compose Source Code & APK Export",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
