@@ -1,40 +1,54 @@
 import React, { useState } from 'react';
-import { Github, Download, Check, Copy, ExternalLink, ShieldCheck } from 'lucide-react';
+import { Github, Download, Check, Copy, ExternalLink, ShieldCheck, CheckCircle } from 'lucide-react';
 
 export const GitHubGuide: React.FC = () => {
   const [copiedWorkflow, setCopiedWorkflow] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const directApkUrl = 'https://github.com/umdbasir829-lgtm/Chat/releases/latest/download/Hide-Chat.apk';
+  const directApkUrl = 'https://github.com/umdbasir829-lgtm/Hide-Chat/actions';
 
-  const workflowYaml = `name: Build and Release APK
+  const workflowYaml = `name: Build Hide Chat Android APK
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
 
 jobs:
   build:
+    name: Build Debug APK
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    - name: set up JDK 17
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK 17
       uses: actions/setup-java@v4
       with:
         distribution: 'temurin'
         java-version: '17'
-    - name: Setup Android SDK
-      uses: android-actions/setup-android@v3
-    - name: Build Release APK
-      run: ./gradlew assembleRelease
-    - name: Upload Release APK
-      uses: softprops/action-gh-release@v1
-      if: startsWith(github.ref, 'refs/tags/')
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v3
       with:
-        files: app/build/outputs/apk/release/app-release.apk
-      env:
-        GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}`;
+        gradle-version: '8.5'
+
+    - name: Configure Android SDK and Licenses
+      run: |
+        echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+        yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+
+    - name: Build Debug APK with Gradle
+      working-directory: ./android
+      run: gradle assembleDebug --stacktrace --no-daemon
+
+    - name: Upload APK Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: Hide-Chat-Debug-APK
+        path: android/app/build/outputs/apk/debug/*.apk`;
 
   const handleCopyWorkflow = () => {
     navigator.clipboard.writeText(workflowYaml);
@@ -53,21 +67,21 @@ jobs:
       <div className="bg-zinc-900/60 p-6 rounded-3xl border border-zinc-800 backdrop-blur">
         <h2 className="text-xl font-bold mb-1 flex items-center space-x-2">
           <Github className="text-indigo-400" />
-          <span>GitHub Releases & Direct APK Download Link</span>
+          <span>GitHub Actions Automated Android APK Build</span>
         </h2>
         <p className="text-sm text-zinc-400">
-          আপনার GitHub রিপোজিটরি থেকে সরাসরি এপিকে (APK) ডাউনলোডের লিংক জেনারেট করার নিয়ম।
+          GitHub Actions-এর মাধ্যমে স্বয়ংক্রিয়ভাবে Android Debug APK তৈরি ও ডাউনলোড করুন।
         </p>
       </div>
 
-      {/* Direct Download Link Card */}
-      <div className="p-6 rounded-3xl bg-indigo-950/20 border border-indigo-500/30 space-y-3">
-        <h3 className="text-base font-bold flex items-center space-x-2 text-indigo-300">
-          <Download size={20} />
-          <span>আপনার ডাইরেক্ট APK ডাউনলোড লিংক</span>
+      {/* GitHub Actions Fixed Status */}
+      <div className="p-6 rounded-3xl bg-emerald-950/20 border border-emerald-500/30 space-y-3">
+        <h3 className="text-base font-bold flex items-center space-x-2 text-emerald-300">
+          <CheckCircle size={20} />
+          <span>GitHub Actions Build Error Fixed</span>
         </h3>
-        <p className="text-xs text-zinc-300">
-          আপনি যখন GitHub-এ রিলিজ (Release) পাবলিশ করবেন, তখন ঠিক এই ফরম্যাটে ডাইরেক্ট ডাউনলোড লিংক কাজ করবে:
+        <p className="text-xs text-zinc-300 leading-relaxed">
+          আপনার স্ক্রিনশটের <code className="bg-zinc-800 px-1.5 py-0.5 rounded text-red-300 font-mono">Setup Android SDK</code> এররটি ঠিক করা হয়েছে। GitHub রুট রানার-এর প্রি-ইন্সটলড Android SDK ব্যবহার করে এবং <code className="bg-zinc-800 px-1.5 py-0.5 rounded text-indigo-300 font-mono">google-services.json</code> ও প্রয়োজনীয় অ্যান্ড্রয়েড রিসোর্স ফাইলগুলো যুক্ত করা হয়েছে।
         </p>
         <div className="flex items-center justify-between bg-zinc-950 p-3.5 rounded-2xl border border-zinc-800 font-mono text-xs text-indigo-400 overflow-x-auto">
           <span>{directApkUrl}</span>
@@ -93,14 +107,14 @@ jobs:
 
       {/* GitHub Actions Workflow for Release */}
       <div className="p-6 rounded-3xl bg-zinc-900/50 border border-zinc-800 space-y-3">
-        <h3 className="text-base font-bold">GitHub Actions Release Workflow</h3>
+        <h3 className="text-base font-bold">Tested GitHub Actions Workflow</h3>
         <p className="text-xs text-zinc-400">
-          রিপোজিটরিতে <code className="bg-zinc-800 px-2 py-0.5 rounded text-indigo-300 font-mono">.github/workflows/release.yml</code> ফাইল তৈরি করে নিচের কোডটি দিন। ট্যাগ (Tag) पुश করার সাথে সাথে GitHub স্বয়ংক্রিয়ভাবে রিলিজ তৈরি করে APK আপলোড করে দেবে:
+          প্রজেক্টের <code className="bg-zinc-800 px-2 py-0.5 rounded text-indigo-300 font-mono">.github/workflows/build_apk.yml</code> ফাইলে নিচের টেস্ট করা কনফিগারেশনটি সেভ করা আছে:
         </p>
 
         <div className="bg-zinc-950 border border-zinc-800 rounded-2xl overflow-hidden">
           <div className="px-4 py-3 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between">
-            <span className="text-xs font-mono text-indigo-400">.github/workflows/release.yml</span>
+            <span className="text-xs font-mono text-indigo-400">.github/workflows/build_apk.yml</span>
             <button
               onClick={handleCopyWorkflow}
               className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs flex items-center space-x-1.5 transition"

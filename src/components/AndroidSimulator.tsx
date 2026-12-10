@@ -14,6 +14,7 @@ import { CallModal } from './android/CallModal';
 export const AndroidSimulator: React.FC = () => {
   const [isLoggedIn, setIsLoggedIn] = useState(true);
   const [currentUser, setCurrentUser] = useState<User>(initialCurrentUser);
+  const [registeredUsers, setRegisteredUsers] = useState<User[]>([...sampleUsers, initialCurrentUser]);
   const [currentTab, setCurrentTab] = useState<'chats' | 'updates' | 'calls' | 'search' | 'profile'>('chats');
   const [conversations, setConversations] = useState<Conversation[]>(initialConversations);
   const [messagesMap, setMessagesMap] = useState<Record<string, Message[]>>(initialMessages);
@@ -48,13 +49,68 @@ export const AndroidSimulator: React.FC = () => {
     };
 
     const convId = activeConversation.id;
+    const participant = activeConversation.participant;
     const updatedMsgs = [...(messagesMap[convId] || []), newMessage];
-    setMessagesMap({ ...messagesMap, [convId]: updatedMsgs });
+    setMessagesMap((prev) => ({ ...prev, [convId]: updatedMsgs }));
 
-    setConversations(
-      conversations.map((c) =>
+    setConversations((prev) =>
+      prev.map((c) =>
         c.id === convId ? { ...c, lastMessage: newMessage } : c
       )
+    );
+
+    // Simulate realistic incoming reply after 1.5s for real testing
+    setTimeout(() => {
+      const replyReplies = [
+        `Got it, Alex! End-to-end encrypted connection is active. 🔒`,
+        `Received loud and clear! 👍`,
+        `Checked and verified. Everything looks great!`,
+        `Thanks for reaching out on Hide Chat!`,
+      ];
+      const randomReply = replyReplies[Math.floor(Math.random() * replyReplies.length)];
+
+      const incomingMsg: Message = {
+        id: 'reply_' + Date.now(),
+        senderId: participant.id,
+        recipientId: currentUser.id,
+        content: randomReply,
+        type: 'text',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        isRead: true,
+        isDelivered: true,
+      };
+
+      setMessagesMap((prev) => ({
+        ...prev,
+        [convId]: [...(prev[convId] || []), incomingMsg],
+      }));
+
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === convId ? { ...c, lastMessage: incomingMsg } : c
+        )
+      );
+    }, 1600);
+  };
+
+  const handleDeleteConversation = (convId: string) => {
+    setConversations((prev) => prev.filter((c) => c.id !== convId));
+    setMessagesMap((prev) => {
+      const copy = { ...prev };
+      delete copy[convId];
+      return copy;
+    });
+    setActiveConversation(null);
+  };
+
+  const handleDeleteMessage = (messageId: string) => {
+    if (!activeConversation) return;
+    const convId = activeConversation.id;
+    const updated = (messagesMap[convId] || []).filter((m) => m.id !== messageId);
+    setMessagesMap((prev) => ({ ...prev, [convId]: updated }));
+    const last = updated[updated.length - 1];
+    setConversations((prev) =>
+      prev.map((c) => (c.id === convId ? { ...c, lastMessage: last } : c))
     );
   };
 
@@ -86,6 +142,26 @@ export const AndroidSimulator: React.FC = () => {
     });
   };
 
+  const handleEndCall = (durationSecs: number) => {
+    if (activeCall) {
+      const mins = Math.floor(durationSecs / 60);
+      const secs = durationSecs % 60;
+      const durationStr = `${mins}m ${secs.toString().padStart(2, '0')}s`;
+
+      const newRecord: CallRecord = {
+        id: 'call_' + Date.now(),
+        caller: currentUser,
+        receiver: activeCall.remoteUser,
+        type: activeCall.type,
+        direction: activeCall.direction,
+        timestamp: 'Just now',
+        duration: durationStr,
+      };
+      setCalls((prev) => [newRecord, ...prev]);
+    }
+    setActiveCall(null);
+  };
+
   const handleStartChatWithUser = (user: User) => {
     let existing = conversations.find((c) => c.participant.id === user.id);
     if (!existing) {
@@ -100,6 +176,7 @@ export const AndroidSimulator: React.FC = () => {
       setConversations([existing, ...conversations]);
       setMessagesMap({ ...messagesMap, [newConvId]: [] });
     }
+    setCurrentTab('chats');
     setActiveConversation(existing);
   };
 
@@ -125,7 +202,9 @@ export const AndroidSimulator: React.FC = () => {
         <div className="flex-1 relative overflow-hidden flex flex-col bg-zinc-950">
           {!isLoggedIn ? (
             <AuthScreen
+              existingUsers={registeredUsers}
               onLogin={(user) => {
+                setRegisteredUsers((prev) => [...prev, user]);
                 setCurrentUser(user);
                 setIsLoggedIn(true);
               }}
@@ -139,6 +218,8 @@ export const AndroidSimulator: React.FC = () => {
               onSendMessage={handleSendMessage}
               onStartCall={handleStartCall}
               onToggleHide={handleToggleHide}
+              onDeleteConversation={handleDeleteConversation}
+              onDeleteMessage={handleDeleteMessage}
             />
           ) : (
             <>
@@ -166,8 +247,10 @@ export const AndroidSimulator: React.FC = () => {
                 )}
                 {currentTab === 'search' && (
                   <SearchScreen
-                    allUsers={sampleUsers}
+                    allUsers={registeredUsers}
+                    currentUser={currentUser}
                     onStartChatWithUser={handleStartChatWithUser}
+                    onStartCall={handleStartNewCallFromCalls}
                   />
                 )}
                 {currentTab === 'profile' && (
@@ -240,7 +323,7 @@ export const AndroidSimulator: React.FC = () => {
               remoteUser={activeCall.remoteUser}
               type={activeCall.type}
               direction={activeCall.direction}
-              onEndCall={() => setActiveCall(null)}
+              onEndCall={handleEndCall}
             />
           )}
         </div>

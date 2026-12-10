@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ArrowLeft, Phone, Video, MoreVertical, Send, Mic, Paperclip, Image as ImageIcon, CheckCheck, Play, Pause, Lock, Eye, EyeOff, FileText, Trash2, Clock } from 'lucide-react';
+import { ArrowLeft, Phone, Video, MoreVertical, Send, Mic, Paperclip, Image as ImageIcon, CheckCheck, Play, Pause, Lock, Eye, EyeOff, FileText, Trash2, Clock, Check } from 'lucide-react';
 import { Conversation, Message, User } from '../../types';
 import { AudioRecorderModal } from './AudioRecorderModal';
 import { UserProfileModal } from './UserProfileModal';
@@ -12,6 +12,8 @@ interface ChatDetailScreenProps {
   onSendMessage: (content: string, type?: 'text' | 'voice' | 'image' | 'file', mediaUrl?: string, duration?: number, fileName?: string) => void;
   onStartCall: (type: 'voice' | 'video') => void;
   onToggleHide: (convId: string) => void;
+  onDeleteConversation: (convId: string) => void;
+  onDeleteMessage: (messageId: string) => void;
 }
 
 export const ChatDetailScreen: React.FC<ChatDetailScreenProps> = ({
@@ -22,12 +24,15 @@ export const ChatDetailScreen: React.FC<ChatDetailScreenProps> = ({
   onSendMessage,
   onStartCall,
   onToggleHide,
+  onDeleteConversation,
+  onDeleteMessage,
 }) => {
   const [inputText, setInputText] = useState('');
   const [showRecorder, setShowRecorder] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState<string | null>(null);
   const [showMenu, setShowMenu] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [disappearingModal, setDisappearingModal] = useState(false);
   const [timer, setTimer] = useState<'off' | '24h' | '7d' | '90d'>(conversation.disappearingTimer || 'off');
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -141,10 +146,54 @@ export const ChatDetailScreen: React.FC<ChatDetailScreenProps> = ({
                 <Clock size={14} className="text-indigo-400" />
                 <span>Disappearing Messages</span>
               </button>
+              <button
+                onClick={() => {
+                  setShowMenu(false);
+                  setShowDeleteConfirm(true);
+                }}
+                className="w-full px-4 py-2 text-left text-xs flex items-center space-x-2.5 hover:bg-zinc-800 text-red-400"
+              >
+                <Trash2 size={14} />
+                <span>Delete Chat</span>
+              </button>
             </div>
           )}
         </div>
       </div>
+
+      {/* Delete Chat Confirmation Modal */}
+      {showDeleteConfirm && (
+        <div className="absolute inset-0 z-50 bg-black/80 flex items-center justify-center p-6 animate-fadeIn">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 w-full max-w-xs space-y-4 text-center">
+            <div className="w-12 h-12 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center mx-auto">
+              <Trash2 size={24} />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-white">Delete this conversation?</h3>
+              <p className="text-xs text-zinc-400 mt-1">
+                All messages, voice notes, and media with {conversation.participant.name} will be permanently erased.
+              </p>
+            </div>
+            <div className="flex space-x-3 pt-2">
+              <button
+                onClick={() => setShowDeleteConfirm(false)}
+                className="flex-1 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300 font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  onDeleteConversation(conversation.id);
+                }}
+                className="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs text-white font-medium shadow-md"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Disappearing Messages Modal */}
       {disappearingModal && (
@@ -165,7 +214,7 @@ export const ChatDetailScreen: React.FC<ChatDetailScreenProps> = ({
                   }`}
                 >
                   <span>{t === 'off' ? 'Off' : t}</span>
-                  {timer === t && <CheckCheck size={16} />}
+                  {timer === t && <Check size={16} />}
                 </button>
               ))}
             </div>
@@ -186,10 +235,20 @@ export const ChatDetailScreen: React.FC<ChatDetailScreenProps> = ({
           return (
             <div
               key={msg.id}
-              className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}
+              className={`flex group items-center ${isMe ? 'justify-end' : 'justify-start'}`}
             >
+              {isMe && (
+                <button
+                  onClick={() => onDeleteMessage(msg.id)}
+                  className="opacity-0 group-hover:opacity-100 p-1 mr-1 text-zinc-600 hover:text-red-400 transition"
+                  title="Delete message"
+                >
+                  <Trash2 size={13} />
+                </button>
+              )}
+
               <div
-                className={`max-w-[78%] rounded-2xl px-4 py-3 shadow-sm ${
+                className={`max-w-[78%] rounded-2xl px-4 py-2.5 shadow-sm ${
                   isMe
                     ? 'bg-indigo-600 text-white rounded-br-none'
                     : 'bg-zinc-900 text-zinc-100 rounded-bl-none border border-zinc-800'
@@ -240,6 +299,16 @@ export const ChatDetailScreen: React.FC<ChatDetailScreenProps> = ({
                   {isMe && <CheckCheck size={12} className="text-indigo-200" />}
                 </div>
               </div>
+
+              {!isMe && (
+                <button
+                  onClick={() => onDeleteMessage(msg.id)}
+                  className="opacity-0 group-hover:opacity-100 p-1 ml-1 text-zinc-600 hover:text-red-400 transition"
+                  title="Delete message"
+                >
+                  <Trash2 size={13} />
+                </button>
+              )}
             </div>
           );
         })}
