@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Hide Chat"
+rootProject.name = "HideChat"
 include(":app")

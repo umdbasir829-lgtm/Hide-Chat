@@ -45,7 +45,7 @@ android {
         compose = true
     }
     composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.8"
+        kotlinCompilerExtensionVersion = "1.5.15"
     }
     packaging {
         resources {
@@ -63,6 +63,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
     
     // Firebase BoM
     implementation(platform("com.google.firebase:firebase-bom:32.8.0"))
@@ -75,7 +76,7 @@ dependencies {
     implementation("io.getstream:stream-webrtc-android:1.3.10")
     
     // Biometric for Hidden Chats
-    implementation("androidx.biometric:biometric:1.2.0-alpha05")
+    implementation("androidx.biometric:biometric:1.1.0")
 
     // Coroutines & Play Services tasks await
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")

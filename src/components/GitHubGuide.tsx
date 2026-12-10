@@ -31,14 +31,16 @@ jobs:
         java-version: '17'
 
     - name: Setup Gradle
-      uses: gradle/actions/setup-gradle@v3
+      uses: gradle/actions/setup-gradle@v4
       with:
         gradle-version: '8.5'
+        cache-disabled: true
 
     - name: Configure Android SDK and Licenses
       run: |
-        echo "sdk.dir=$ANDROID_HOME" > android/local.properties
-        yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+        SDK_DIR="\${ANDROID_HOME:-\$ANDROID_SDK_ROOT}"
+        echo "sdk.dir=\$SDK_DIR" > android/local.properties
+        yes | "\$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
     - name: Build Debug APK with Gradle
       working-directory: ./android
@@ -48,7 +50,8 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: Hide-Chat-Debug-APK
-        path: android/app/build/outputs/apk/debug/*.apk`;
+        path: android/app/build/outputs/apk/debug/*.apk
+        if-no-files-found: error`;
 
   const handleCopyWorkflow = () => {
     navigator.clipboard.writeText(workflowYaml);

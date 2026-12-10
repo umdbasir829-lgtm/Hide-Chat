@@ -23,6 +23,5 @@
 -dontwarn androidx.biometric.**
 -keep class androidx.security.crypto.** { *; }
 
-# Hilt & Dagger
--keep class * extends dagger.hilt.android.HiltAndroidApp { *; }
+# Activity
 -keep class * extends androidx.activity.ComponentActivity { *; }

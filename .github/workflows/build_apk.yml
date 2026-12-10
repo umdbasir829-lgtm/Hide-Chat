@@ -22,21 +22,42 @@ jobs:
         java-version: '17'
 
     - name: Setup Gradle
-      uses: gradle/actions/setup-gradle@v3
+      uses: gradle/actions/setup-gradle@v4
       with:
         gradle-version: '8.5'
+        cache-disabled: true
 
     - name: Configure Android SDK and Licenses
       run: |
-        echo "sdk.dir=$ANDROID_HOME" > android/local.properties
-        yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+        SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+        if [ -z "$SDK_DIR" ] || [ ! -d "$SDK_DIR" ]; then
+          echo "::error::Android SDK directory not found (ANDROID_HOME and ANDROID_SDK_ROOT are empty)."
+          exit 1
+        fi
+        echo "sdk.dir=$SDK_DIR" > android/local.properties
+        if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+        fi
 
     - name: Build Debug APK with Gradle
       working-directory: ./android
-      run: gradle assembleDebug --stacktrace --no-daemon
+      run: |
+        set -o pipefail
+        if ! gradle assembleDebug --stacktrace --no-daemon 2>&1 | tee /tmp/gradle-build.log; then
+          echo "### Gradle Build Failure Details" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 60 /tmp/gradle-build.log >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          ERR_LINE=$(grep -E "^(e: |FAILURE:|> .*)" /tmp/gradle-build.log | head -n 5 | tr '\n' ' ')
+          if [ -n "$ERR_LINE" ]; then
+            echo "::error::$ERR_LINE"
+          fi
+          exit 1
+        fi
 
     - name: Upload APK Artifact
       uses: actions/upload-artifact@v4
       with:
         name: Hide-Chat-Debug-APK
         path: android/app/build/outputs/apk/debug/*.apk
+        if-no-files-found: error
