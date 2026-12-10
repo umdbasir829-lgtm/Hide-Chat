@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ArrowLeft, Phone, Video, MoreVertical, Send, Mic, Paperclip, Image as ImageIcon, CheckCheck, Play, Pause, Lock, Eye, EyeOff, FileText } from 'lucide-react';
+import { ArrowLeft, Phone, Video, MoreVertical, Send, Mic, Paperclip, Image as ImageIcon, CheckCheck, Play, Pause, Lock, Eye, EyeOff, FileText, Trash2, Clock } from 'lucide-react';
 import { Conversation, Message, User } from '../../types';
 import { AudioRecorderModal } from './AudioRecorderModal';
+import { UserProfileModal } from './UserProfileModal';
 
 interface ChatDetailScreenProps {
   conversation: Conversation;
@@ -26,6 +27,9 @@ export const ChatDetailScreen: React.FC<ChatDetailScreenProps> = ({
   const [showRecorder, setShowRecorder] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState<string | null>(null);
   const [showMenu, setShowMenu] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [disappearingModal, setDisappearingModal] = useState(false);
+  const [timer, setTimer] = useState<'off' | '24h' | '7d' | '90d'>(conversation.disappearingTimer || 'off');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -60,62 +64,114 @@ export const ChatDetailScreen: React.FC<ChatDetailScreenProps> = ({
             onClick={onBack}
             className="p-1.5 rounded-full hover:bg-zinc-900 text-zinc-300 transition"
           >
-            <ArrowLeft size={20} />
+            <ArrowLeft size={18} />
           </button>
-          <div className="relative">
-            <img src={conversation.participant.avatar} alt="" className="w-10 h-10 rounded-full object-cover" />
-            {conversation.participant.isOnline && (
-              <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-zinc-950" />
-            )}
-          </div>
-          <div>
-            <div className="flex items-center space-x-1.5">
-              <h2 className="text-sm font-bold">{conversation.participant.name}</h2>
-              {conversation.isHidden && <Lock size={12} className="text-indigo-400" />}
+          
+          <div
+            onClick={() => setShowProfileModal(true)}
+            className="flex items-center space-x-2.5 cursor-pointer hover:opacity-85 transition"
+          >
+            <div className="relative">
+              <img src={conversation.participant.avatar} alt="" className="w-9 h-9 rounded-full object-cover" />
+              {conversation.participant.isOnline && (
+                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-zinc-950" />
+              )}
             </div>
-            <p className="text-[11px] text-zinc-400">
-              {conversation.participant.isOnline ? 'Online' : conversation.participant.lastSeen}
-            </p>
+            <div className="min-w-0">
+              <div className="flex items-center space-x-1.5">
+                <h2 className="text-xs font-bold truncate">{conversation.participant.name}</h2>
+                {conversation.isHidden && <Lock size={12} className="text-indigo-400 shrink-0" />}
+              </div>
+              <p className="text-[10px] text-zinc-400 truncate">
+                {conversation.participant.isOnline ? 'Online' : conversation.participant.lastSeen}
+              </p>
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center space-x-1 relative">
+        <div className="flex items-center space-x-1 relative shrink-0">
           <button
             onClick={() => onStartCall('voice')}
             className="p-2 rounded-full hover:bg-zinc-900 text-zinc-300 transition"
           >
-            <Phone size={18} />
+            <Phone size={16} />
           </button>
           <button
             onClick={() => onStartCall('video')}
             className="p-2 rounded-full hover:bg-zinc-900 text-zinc-300 transition"
           >
-            <Video size={18} />
+            <Video size={16} />
           </button>
           <button
             onClick={() => setShowMenu(!showMenu)}
             className="p-2 rounded-full hover:bg-zinc-900 text-zinc-300 transition"
           >
-            <MoreVertical size={18} />
+            <MoreVertical size={16} />
           </button>
 
-          {/* Dropdown Menu */}
+          {/* WhatsApp style Dropdown Menu */}
           {showMenu && (
             <div className="absolute right-0 top-12 w-48 bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl py-2 z-30">
+              <button
+                onClick={() => {
+                  setShowProfileModal(true);
+                  setShowMenu(false);
+                }}
+                className="w-full px-4 py-2 text-left text-xs flex items-center space-x-2.5 hover:bg-zinc-800 text-zinc-200"
+              >
+                <span>View Contact Profile</span>
+              </button>
               <button
                 onClick={() => {
                   onToggleHide(conversation.id);
                   setShowMenu(false);
                 }}
-                className="w-full px-4 py-2.5 text-left text-xs flex items-center space-x-2.5 hover:bg-zinc-800 text-zinc-200"
+                className="w-full px-4 py-2 text-left text-xs flex items-center space-x-2.5 hover:bg-zinc-800 text-zinc-200"
               >
-                {conversation.isHidden ? <Eye size={16} className="text-emerald-400" /> : <EyeOff size={16} className="text-indigo-400" />}
+                {conversation.isHidden ? <Eye size={14} className="text-emerald-400" /> : <EyeOff size={14} className="text-indigo-400" />}
                 <span>{conversation.isHidden ? 'Unhide Chat' : 'Hide Conversation'}</span>
+              </button>
+              <button
+                onClick={() => {
+                  setDisappearingModal(true);
+                  setShowMenu(false);
+                }}
+                className="w-full px-4 py-2 text-left text-xs flex items-center space-x-2.5 hover:bg-zinc-800 text-zinc-200"
+              >
+                <Clock size={14} className="text-indigo-400" />
+                <span>Disappearing Messages</span>
               </button>
             </div>
           )}
         </div>
       </div>
+
+      {/* Disappearing Messages Modal */}
+      {disappearingModal && (
+        <div className="absolute inset-0 z-50 bg-black/80 flex items-center justify-center p-6">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 w-full max-w-xs space-y-4">
+            <h3 className="text-sm font-bold">Disappearing Messages</h3>
+            <p className="text-xs text-zinc-400">New messages will disappear from this chat after the selected duration.</p>
+            <div className="space-y-2">
+              {(['off', '24h', '7d', '90d'] as const).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => {
+                    setTimer(t);
+                    setDisappearingModal(false);
+                  }}
+                  className={`w-full py-2.5 px-3 rounded-xl text-xs flex items-center justify-between border ${
+                    timer === t ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300 font-semibold' : 'bg-zinc-950 border-zinc-800 text-zinc-300'
+                  }`}
+                >
+                  <span>{t === 'off' ? 'Off' : t}</span>
+                  {timer === t && <CheckCheck size={16} />}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Messages Scroll Area */}
       <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-900/40 via-zinc-950 to-zinc-950">
@@ -140,13 +196,13 @@ export const ChatDetailScreen: React.FC<ChatDetailScreenProps> = ({
                 }`}
               >
                 {msg.type === 'text' && (
-                  <p className="text-sm leading-relaxed">{msg.content}</p>
+                  <p className="text-xs leading-relaxed">{msg.content}</p>
                 )}
 
                 {msg.type === 'image' && (
                   <div className="space-y-2">
-                    <img src={msg.mediaUrl} alt="shared" className="rounded-xl object-cover max-h-48 w-full" />
-                    <p className="text-xs opacity-90">{msg.content}</p>
+                    <img src={msg.mediaUrl} alt="shared" className="rounded-xl object-cover max-h-40 w-full" />
+                    <p className="text-[11px] opacity-90">{msg.content}</p>
                   </div>
                 )}
 
@@ -154,34 +210,34 @@ export const ChatDetailScreen: React.FC<ChatDetailScreenProps> = ({
                   <div className="flex items-center space-x-3 py-1">
                     <button
                       onClick={() => setIsPlayingAudio(isPlayingAudio === msg.id ? null : msg.id)}
-                      className={`w-9 h-9 rounded-full flex items-center justify-center ${
+                      className={`w-8 h-8 rounded-full flex items-center justify-center ${
                         isMe ? 'bg-white/20 text-white' : 'bg-indigo-600/20 text-indigo-400'
                       }`}
                     >
-                      {isPlayingAudio === msg.id ? <Pause size={16} /> : <Play size={16} />}
+                      {isPlayingAudio === msg.id ? <Pause size={14} /> : <Play size={14} />}
                     </button>
                     <div className="flex-1">
-                      <div className="h-1.5 bg-white/20 rounded-full w-32 overflow-hidden">
+                      <div className="h-1.5 bg-white/20 rounded-full w-28 overflow-hidden">
                         <div className="h-full bg-white w-3/4 rounded-full" />
                       </div>
-                      <span className="text-[10px] opacity-80 mt-1 block">Voice Note ({msg.duration}s)</span>
+                      <span className="text-[9px] opacity-80 mt-1 block">Voice Note ({msg.duration}s)</span>
                     </div>
                   </div>
                 )}
 
                 {msg.type === 'file' && (
-                  <div className="flex items-center space-x-3 py-1 bg-black/20 p-2.5 rounded-xl">
-                    <FileText size={24} className={isMe ? 'text-white' : 'text-indigo-400'} />
+                  <div className="flex items-center space-x-2.5 py-1 bg-black/20 p-2 rounded-xl">
+                    <FileText size={20} className={isMe ? 'text-white' : 'text-indigo-400'} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium truncate">{msg.fileName}</p>
-                      <span className="text-[10px] opacity-70">Secure Document</span>
+                      <p className="text-[11px] font-medium truncate">{msg.fileName}</p>
+                      <span className="text-[9px] opacity-70">Secure Document</span>
                     </div>
                   </div>
                 )}
 
-                <div className={`flex items-center justify-end space-x-1 mt-1 text-[10px] ${isMe ? 'text-indigo-200' : 'text-zinc-500'}`}>
+                <div className={`flex items-center justify-end space-x-1 mt-1 text-[9px] ${isMe ? 'text-indigo-200' : 'text-zinc-500'}`}>
                   <span>{msg.timestamp}</span>
-                  {isMe && <CheckCheck size={14} className="text-indigo-200" />}
+                  {isMe && <CheckCheck size={12} className="text-indigo-200" />}
                 </div>
               </div>
             </div>
@@ -191,21 +247,21 @@ export const ChatDetailScreen: React.FC<ChatDetailScreenProps> = ({
       </div>
 
       {/* Input Bar */}
-      <form onSubmit={handleSend} className="p-3 bg-zinc-950 border-t border-zinc-900 flex items-center space-x-2">
+      <form onSubmit={handleSend} className="p-3 bg-zinc-950 border-t border-zinc-900 flex items-center space-x-2 shrink-0">
         <div className="flex items-center space-x-1">
           <button
             type="button"
             onClick={handleSendImage}
-            className="p-2 rounded-full hover:bg-zinc-900 text-zinc-400 hover:text-white transition"
+            className="p-1.5 rounded-full hover:bg-zinc-900 text-zinc-400 hover:text-white transition"
           >
-            <ImageIcon size={20} />
+            <ImageIcon size={18} />
           </button>
           <button
             type="button"
             onClick={handleSendFile}
-            className="p-2 rounded-full hover:bg-zinc-900 text-zinc-400 hover:text-white transition"
+            className="p-1.5 rounded-full hover:bg-zinc-900 text-zinc-400 hover:text-white transition"
           >
-            <Paperclip size={20} />
+            <Paperclip size={18} />
           </button>
         </div>
 
@@ -214,23 +270,23 @@ export const ChatDetailScreen: React.FC<ChatDetailScreenProps> = ({
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           placeholder="Type a secure message..."
-          className="flex-1 bg-zinc-900 border border-zinc-800 rounded-full px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"
+          className="flex-1 bg-zinc-900 border border-zinc-800 rounded-full px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
         />
 
         {inputText.trim() ? (
           <button
             type="submit"
-            className="p-2.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-md transition"
+            className="p-2 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-md transition"
           >
-            <Send size={18} />
+            <Send size={16} />
           </button>
         ) : (
           <button
             type="button"
             onClick={() => setShowRecorder(true)}
-            className="p-2.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-indigo-400 transition"
+            className="p-2 rounded-full bg-zinc-900 hover:bg-zinc-800 text-indigo-400 transition"
           >
-            <Mic size={20} />
+            <Mic size={18} />
           </button>
         )}
       </form>
@@ -243,6 +299,15 @@ export const ChatDetailScreen: React.FC<ChatDetailScreenProps> = ({
             setShowRecorder(false);
           }}
           onCancel={() => setShowRecorder(false)}
+        />
+      )}
+
+      {/* User Profile Modal */}
+      {showProfileModal && (
+        <UserProfileModal
+          conversation={conversation}
+          onClose={() => setShowProfileModal(false)}
+          onStartCall={onStartCall}
         />
       )}
     </div>
