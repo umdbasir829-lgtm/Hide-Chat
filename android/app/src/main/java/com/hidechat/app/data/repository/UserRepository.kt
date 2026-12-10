@@ -2,12 +2,9 @@ package com.hidechat.app.data.repository
 
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class UserRepository @Inject constructor(
-    private val firestore: FirebaseFirestore
+class UserRepository(
+    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
     suspend fun isUsernameAvailable(username: String): Boolean {
         val clean = username.trim().lowercase()

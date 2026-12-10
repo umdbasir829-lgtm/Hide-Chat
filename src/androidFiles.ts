@@ -10,9 +10,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.hidechat.app.ui.navigation.HideChatNavGraph
 import com.hidechat.app.ui.theme.HideChatTheme
-import dagger.hilt.android.AndroidEntryPoint
 
-@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,12 +65,10 @@ import com.hidechat.app.data.model.Message
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import javax.inject.Inject
-import javax.inject.Singleton
+import kotlinx.coroutines.tasks.await
 
-@Singleton
-class ChatRepository @Inject constructor(
-    private val firestore: FirebaseFirestore
+class ChatRepository(
+    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
     fun getMessages(conversationId: String): Flow<List<Message>> = callbackFlow {
         val listener = firestore.collection("conversations")
@@ -96,47 +92,16 @@ class ChatRepository @Inject constructor(
             .collection("messages")
             .document(message.id)
             .set(message)
-            .co-await()
+            .await()
     }
-}`,
-
-  'app/src/main/java/com/hidechat/app/di/AppModule.kt': `package com.hidechat.app.di
-
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.storage.FirebaseStorage
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
-import javax.inject.Singleton
-
-@Module
-@InstallIn(SingletonComponent::class)
-object AppModule {
-
-    @Provides
-    @Singleton
-    fun provideFirestore(): FirebaseFirestore = FirebaseFirestore.getInstance()
-
-    @Provides
-    @Singleton
-    fun provideAuth(): FirebaseAuth = FirebaseAuth.getInstance()
-
-    @Provides
-    @Singleton
-    fun provideStorage(): FirebaseStorage = FirebaseStorage.getInstance()
 }`,
 
   'app/src/main/java/com/hidechat/app/webrtc/WebRTCClient.kt': `package com.hidechat.app.webrtc
 
 import android.content.Context
 import org.webrtc.*
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class WebRTCClient @Inject constructor(
+class WebRTCClient(
     private val context: Context
 ) {
     private var peerConnectionFactory: PeerConnectionFactory? = null
@@ -191,8 +156,6 @@ class HideChatFirebaseMessagingService : FirebaseMessagingService() {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.gms.google-services")
-    id("dagger.hilt.android.plugin")
-    id("kotlin-kapt")
 }
 
 android {
@@ -214,12 +177,15 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("release")
+        }
+        debug {
+            isDebuggable = true
         }
     }
     compileOptions {
@@ -234,6 +200,11 @@ android {
     }
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.8"
+    }
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
     }
 }
 
@@ -254,15 +225,15 @@ dependencies {
     implementation("com.google.firebase:firebase-storage-ktx")
     implementation("com.google.firebase:firebase-messaging-ktx")
     
-    // WebRTC
-    implementation("org.webrtc:google-webrtc:1.0.32006")
-    
-    // Hilt DI
-    implementation("com.google.dagger:hilt-android:2.51")
-    kapt("com.google.dagger:hilt-compiler:2.51")
+    // WebRTC (Maven Central)
+    implementation("io.getstream:stream-webrtc-android:1.3.10")
     
     // Biometric for Hidden Chats
     implementation("androidx.biometric:biometric:1.2.0-alpha05")
+
+    // Coroutines & Play Services
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
 }`,
 
   'firestore.rules': `rules_version = '2';
@@ -319,6 +290,12 @@ service cloud.firestore {
         </activity>
     </application>
 </manifest>`,
+
+  'gradle.properties': `org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+android.enableJetifier=true
+kotlin.code.style=official
+android.nonTransitiveRClass=true`,
 
   'app/proguard-rules.pro': `# WebRTC & Firebase Keep Rules
 -keep class org.webrtc.** { *; }

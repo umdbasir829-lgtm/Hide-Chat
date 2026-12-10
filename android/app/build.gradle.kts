@@ -2,8 +2,6 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.gms.google-services")
-    id("kotlin-kapt")
-    id("dagger.hilt.android.plugin")
 }
 
 android {
@@ -73,12 +71,8 @@ dependencies {
     implementation("com.google.firebase:firebase-storage-ktx")
     implementation("com.google.firebase:firebase-messaging-ktx")
     
-    // WebRTC
-    implementation("org.webrtc:google-webrtc:1.0.32006")
-    
-    // Hilt DI
-    implementation("com.google.dagger:hilt-android:2.51")
-    kapt("com.google.dagger:hilt-compiler:2.51")
+    // WebRTC (Maven Central)
+    implementation("io.getstream:stream-webrtc-android:1.3.10")
     
     // Biometric for Hidden Chats
     implementation("androidx.biometric:biometric:1.2.0-alpha05")
