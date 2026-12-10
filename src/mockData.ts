@@ -1,4 +1,4 @@
-import { User, Conversation, Message, CallRecord } from './types';
+import { User, Conversation, Message, CallRecord, StatusItem } from './types';
 
 export const currentUser: User = {
   id: 'user_me',
@@ -119,13 +119,15 @@ export const initialConversations: Conversation[] = [
     lastMessage: initialMessages['conv_1'][initialMessages['conv_1'].length - 1],
     unreadCount: 0,
     isHidden: false,
+    disappearingTimer: 'off',
   },
   {
     id: 'conv_2',
     participant: sampleUsers[1],
     lastMessage: initialMessages['conv_2'][initialMessages['conv_2'].length - 1],
     unreadCount: 0,
-    isHidden: true, // This is a hidden chat!
+    isHidden: true,
+    disappearingTimer: '24h',
   },
   {
     id: 'conv_3',
@@ -133,6 +135,7 @@ export const initialConversations: Conversation[] = [
     lastMessage: initialMessages['conv_3'][initialMessages['conv_3'].length - 1],
     unreadCount: 1,
     isHidden: false,
+    disappearingTimer: 'off',
   },
   {
     id: 'conv_4',
@@ -148,7 +151,8 @@ export const initialConversations: Conversation[] = [
       isDelivered: true,
     },
     unreadCount: 0,
-    isHidden: true, // Another hidden chat!
+    isHidden: true,
+    disappearingTimer: '7d',
   },
 ];
 
@@ -179,5 +183,24 @@ export const sampleCalls: CallRecord[] = [
     direction: 'missed',
     timestamp: 'Dec 8, 22:10 PM',
     duration: '0m 00s',
+  },
+];
+
+export const sampleStatuses: StatusItem[] = [
+  {
+    id: 's1',
+    user: sampleUsers[0],
+    mediaUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&q=80&w=500',
+    caption: 'Working on secure protocols 🔒',
+    timestamp: '25 minutes ago',
+    hasViewed: false,
+  },
+  {
+    id: 's2',
+    user: sampleUsers[2],
+    mediaUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=500',
+    caption: 'Sunset in Geneva ✈️',
+    timestamp: '2 hours ago',
+    hasViewed: true,
   },
 ];

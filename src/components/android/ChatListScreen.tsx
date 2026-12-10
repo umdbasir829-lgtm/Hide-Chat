@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Lock, Search, MoreVertical, ShieldCheck, CheckCheck, Eye, EyeOff, Plus, MessageSquare } from 'lucide-react';
+import { Lock, Search, MoreVertical, ShieldCheck, CheckCheck, Eye, EyeOff, Plus, Settings, Info, LogOut } from 'lucide-react';
 import { Conversation, User } from '../../types';
 import { HiddenChatPinModal } from './HiddenChatPinModal';
+import { SettingsModal } from './SettingsModal';
 
 interface ChatListScreenProps {
   conversations: Conversation[];
@@ -18,6 +19,8 @@ export const ChatListScreen: React.FC<ChatListScreenProps> = ({
 }) => {
   const [showHiddenSection, setShowHiddenSection] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
+  const [showHomeMenu, setShowHomeMenu] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
 
   const regularConversations = conversations.filter((c) => !c.isHidden);
   const hiddenConversations = conversations.filter((c) => c.isHidden);
@@ -33,7 +36,7 @@ export const ChatListScreen: React.FC<ChatListScreenProps> = ({
   return (
     <div className="flex flex-col h-full bg-zinc-950 text-white relative">
       {/* Top Header */}
-      <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-zinc-900 bg-zinc-950/90 backdrop-blur sticky top-0 z-10">
+      <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-zinc-900 bg-zinc-950/90 backdrop-blur sticky top-0 z-20">
         <div className="flex items-center space-x-3">
           <img src={currentUser.avatar} alt="me" className="w-9 h-9 rounded-full object-cover border border-indigo-500" />
           <div>
@@ -45,16 +48,45 @@ export const ChatListScreen: React.FC<ChatListScreenProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-2 relative">
           <button
             onClick={onOpenSearch}
             className="p-2 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-300 transition"
           >
             <Search size={18} />
           </button>
-          <div className="p-2 rounded-full bg-zinc-900 text-zinc-300">
+          <button
+            onClick={() => setShowHomeMenu(!showHomeMenu)}
+            className="p-2 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-300 transition"
+          >
             <MoreVertical size={18} />
-          </div>
+          </button>
+
+          {/* Home 3-Dots Dropdown Menu */}
+          {showHomeMenu && (
+            <div className="absolute right-0 top-12 w-52 bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl py-2 z-30">
+              <button
+                onClick={() => {
+                  setShowSettingsModal(true);
+                  setShowHomeMenu(false);
+                }}
+                className="w-full px-4 py-2.5 text-left text-xs flex items-center space-x-2.5 hover:bg-zinc-800 text-zinc-200"
+              >
+                <Settings size={16} className="text-indigo-400" />
+                <span>App Settings</span>
+              </button>
+              <button
+                onClick={() => {
+                  setShowHiddenSection(false);
+                  setShowHomeMenu(false);
+                }}
+                className="w-full px-4 py-2.5 text-left text-xs flex items-center space-x-2.5 hover:bg-zinc-800 text-zinc-200"
+              >
+                <Lock size={16} className="text-indigo-400" />
+                <span>Lock Hidden Chats</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -191,6 +223,11 @@ export const ChatListScreen: React.FC<ChatListScreenProps> = ({
           }}
           onClose={() => setShowPinModal(false)}
         />
+      )}
+
+      {/* Settings Modal */}
+      {showSettingsModal && (
+        <SettingsModal onClose={() => setShowSettingsModal(false)} />
       )}
     </div>
   );
