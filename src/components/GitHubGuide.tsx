@@ -5,7 +5,7 @@ export const GitHubGuide: React.FC = () => {
   const [copiedWorkflow, setCopiedWorkflow] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const directApkUrl = 'https://github.com/umdbasir829-lgtm/Hide-Chat/actions';
+  const directApkUrl = 'https://github.com/umdbasir829-lgtm/Hide-Chat/releases/latest/download/Hide-Chat.apk';
 
   const workflowYaml = `name: Build Hide Chat Android APK
 
@@ -57,7 +57,17 @@ jobs:
       with:
         name: Hide-Chat-Debug-APK
         path: android/app/build/outputs/apk/debug/*.apk
-        if-no-files-found: error`;
+        if-no-files-found: error
+
+    - name: Publish Direct APK Release
+      if: github.event_name != 'pull_request'
+      env:
+        GH_TOKEN: \${{ github.token }}
+      run: |
+        APK_PATH=\$(find android/app/build/outputs/apk/debug -maxdepth 1 -name "*.apk" | head -n 1)
+        cp "\$APK_PATH" Hide-Chat.apk
+        TAG="v1.0.\${{ github.run_number }}"
+        gh release create "\$TAG" Hide-Chat.apk --title "Hide Chat \$TAG" --latest`;
 
   const handleCopyWorkflow = () => {
     navigator.clipboard.writeText(workflowYaml);
@@ -87,10 +97,10 @@ jobs:
       <div className="p-6 rounded-3xl bg-emerald-950/20 border border-emerald-500/30 space-y-3">
         <h3 className="text-base font-bold flex items-center space-x-2 text-emerald-300">
           <CheckCircle size={20} />
-          <span>GitHub Actions Build Error Fixed</span>
+          <span>Direct APK Download Link Ready</span>
         </h3>
         <p className="text-xs text-zinc-300 leading-relaxed">
-          আপনার স্ক্রিনশটের <code className="bg-zinc-800 px-1.5 py-0.5 rounded text-red-300 font-mono">Setup Android SDK</code> এররটি ঠিক করা হয়েছে। GitHub রুট রানার-এর প্রি-ইন্সটলড Android SDK ব্যবহার করে এবং <code className="bg-zinc-800 px-1.5 py-0.5 rounded text-indigo-300 font-mono">google-services.json</code> ও প্রয়োজনীয় অ্যান্ড্রয়েড রিসোর্স ফাইলগুলো যুক্ত করা হয়েছে।
+          GitHub-এ পুশ করার পর প্রতিবার স্বয়ংক্রিয়ভাবে APK বিল্ড হয়ে নিচের সরাসরি ডাউনলোড লিংকে আপলোড হবে (ক্লিক করলেই সরাসরি <code className="bg-zinc-800 px-1.5 py-0.5 rounded text-indigo-300 font-mono">Hide-Chat.apk</code> ডাউনলোড হবে):
         </p>
         <div className="flex items-center justify-between bg-zinc-950 p-3.5 rounded-2xl border border-zinc-800 font-mono text-xs text-indigo-400 overflow-x-auto">
           <span>{directApkUrl}</span>

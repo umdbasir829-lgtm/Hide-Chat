@@ -11,6 +11,8 @@ jobs:
   build:
     name: Build Debug APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
     - name: Checkout Code
       uses: actions/checkout@v4
@@ -119,3 +121,25 @@ jobs:
         name: Hide-Chat-Debug-APK
         path: android/app/build/outputs/apk/debug/*.apk
         if-no-files-found: error
+
+    - name: Publish Direct APK Release
+      if: github.event_name != 'pull_request'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        APK_PATH=$(find android/app/build/outputs/apk/debug -maxdepth 1 -name "*.apk" | head -n 1)
+        if [ -z "$APK_PATH" ]; then
+          echo "::error::Built APK file not found."
+          exit 1
+        fi
+        cp "$APK_PATH" Hide-Chat.apk
+        TAG="v1.0.${{ github.run_number }}"
+        if gh release view "$TAG" >/dev/null 2>&1; then
+          gh release upload "$TAG" Hide-Chat.apk --clobber
+        else
+          gh release create "$TAG" Hide-Chat.apk \
+            --target "${{ github.sha }}" \
+            --title "Hide Chat $TAG" \
+            --notes "Direct APK download: https://github.com/${{ github.repository }}/releases/latest/download/Hide-Chat.apk" \
+            --latest
+        fi
