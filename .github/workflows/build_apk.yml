@@ -27,6 +27,42 @@ jobs:
         gradle-version: '8.5'
         cache-disabled: true
 
+    - name: Ensure google-services.json exists
+      run: |
+        if [ ! -f "android/app/google-services.json" ]; then
+          cat <<'JSON' > android/app/google-services.json
+        {
+          "project_info": {
+            "project_number": "123456789000",
+            "project_id": "hide-chat-app",
+            "storage_bucket": "hide-chat-app.appspot.com"
+          },
+          "client": [
+            {
+              "client_info": {
+                "mobilesdk_app_id": "1:123456789000:android:abcdef1234567890",
+                "android_client_info": {
+                  "package_name": "com.hidechat.app"
+                }
+              },
+              "oauth_client": [],
+              "api_key": [
+                {
+                  "current_key": "placeholder-firebase-api-key-replace-me"
+                }
+              ],
+              "services": {
+                "appinvite_service": {
+                  "other_platform_oauth_client": []
+                }
+              }
+            }
+          ],
+          "configuration_version": "1"
+        }
+        JSON
+        fi
+
     - name: Configure Android SDK and Licenses
       run: |
         SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
@@ -42,23 +78,31 @@ jobs:
     - name: Build Debug APK with Gradle
       working-directory: ./android
       run: |
-        set -o pipefail
-        if ! gradle assembleDebug --stacktrace --no-daemon 2>&1 | tee /tmp/gradle-build.log; then
+        set +e
+        gradle assembleDebug --stacktrace --no-daemon > /tmp/gradle-build.log 2>&1
+        BUILD_CODE=$?
+        cat /tmp/gradle-build.log
+        if [ $BUILD_CODE -ne 0 ]; then
           echo "### Gradle Build Failure Details" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          tail -n 80 /tmp/gradle-build.log >> "$GITHUB_STEP_SUMMARY"
+          tail -n 100 /tmp/gradle-build.log >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
-          KOTLIN_ERRS=$(grep -E "^e: " /tmp/gradle-build.log | head -n 5 | tr '\n' ' ')
-          FAIL_MSG=$(awk '/\* What went wrong:/{flag=1} flag{print; count++; if(count>=8) exit}' /tmp/gradle-build.log | tr '\n' ' ')
-          TAIL_ERRS=$(grep -E "(FAILED|Exception:|Error:|Unresolved|Could not)" /tmp/gradle-build.log | tail -n 5 | tr '\n' ' ')
-          COMBINED="${FAIL_MSG} ${KOTLIN_ERRS} ${TAIL_ERRS}"
-          COMBINED=$(echo "$COMBINED" | xargs)
-          if [ -z "$COMBINED" ]; then
-            COMBINED=$(tail -n 15 /tmp/gradle-build.log | tr '\n' ' ')
-          fi
-          echo "::error::$COMBINED"
-          exit 1
+          ERR_SUMMARY=$(python3 - <<'PY'
+        with open('/tmp/gradle-build.log', 'r', errors='replace') as f:
+            lines = [l.rstrip() for l in f]
+        out = []
+        for i, l in enumerate(lines):
+            if l.startswith('e: ') or 'Execution failed for task' in l or 'Caused by:' in l or '* What went wrong:' in l:
+                out.extend(lines[i:i+6])
+        if not out:
+            out = lines[-20:]
+        msg = ' | '.join(dict.fromkeys(x.strip() for x in out if x.strip()))
+        print(msg[:900])
+        PY
+        )
+          echo "::error::$ERR_SUMMARY"
+          exit $BUILD_CODE
         fi
 
     - name: Upload Gradle Failure Log

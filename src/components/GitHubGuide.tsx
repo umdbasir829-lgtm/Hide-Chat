@@ -36,6 +36,12 @@ jobs:
         gradle-version: '8.5'
         cache-disabled: true
 
+    - name: Ensure google-services.json exists
+      run: |
+        if [ ! -f "android/app/google-services.json" ]; then
+          echo '{"project_info":{"project_number":"123456789000","project_id":"hide-chat-app"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789000:android:abcdef1234567890","android_client_info":{"package_name":"com.hidechat.app"}},"api_key":[{"current_key":"placeholder-firebase-api-key"}]}],"configuration_version":"1"}' > android/app/google-services.json
+        fi
+
     - name: Configure Android SDK and Licenses
       run: |
         SDK_DIR="\${ANDROID_HOME:-\$ANDROID_SDK_ROOT}"
